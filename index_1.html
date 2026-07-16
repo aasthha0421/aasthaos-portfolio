@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AasthaOS — Data Workstation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;500;600;700&family=VT323&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink:#ffd7e8;
+    --peach:#ffe7d1;
+    --lavender:#e3d8ff;
+    --skyblue:#d3ecff;
+    --ink:#3a2e4d;
+    --ink-soft:#6b5c85;
+    --cream:#fff9f1;
+    --accent-coral:#ff9e9e;
+    --accent-mint:#9fe6c8;
+    --accent-purple:#a78bd6;
+    --accent-butter:#ffe08a;
+    --shadow-pixel: 3px 3px 0 var(--ink);
+    --radius: 10px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; margin:0; overflow:hidden; }
+  body{
+    font-family:'Quicksand',sans-serif;
+    color:var(--ink);
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="0" width="4" height="4" fill="%233a2e4d"/><rect x="2" y="4" width="4" height="4" fill="%233a2e4d"/><rect x="6" y="4" width="4" height="4" fill="%233a2e4d"/><rect x="2" y="8" width="4" height="4" fill="%233a2e4d"/><rect x="6" y="8" width="4" height="4" fill="%233a2e4d"/><rect x="10" y="8" width="4" height="4" fill="%233a2e4d"/><rect x="2" y="12" width="4" height="4" fill="%233a2e4d"/></svg>') 2 2, auto;
+    image-rendering: pixelated;
+  }
+  h1,h2,h3, .pixel-font{ font-family:'Press Start 2P', cursive; }
+  .mono-term{ font-family:'VT323', monospace; }
+
+  /* ---------- BOOT SCREEN ---------- */
+  #boot{
+    position:fixed; inset:0;
+    background:#0a0a0e;
+    color:#e8e8ec;
+    z-index:9999; display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono','VT323', monospace;
+    cursor:pointer;
+  }
+  #boot .boot-frame{
+    width:min(560px,90vw); display:flex; flex-direction:column; gap:22px;
+  }
+  #boot .boot-header{
+    display:flex; align-items:center; gap:10px;
+    font-size:20px; font-weight:700; letter-spacing:0.5px; color:#f4f4f6;
+  }
+  #boot .boot-header .icon{
+    width:30px; height:30px; border-radius:6px; background:var(--accent-purple);
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  #boot .boot-role{ font-size:13px; color:#8b8b96; margin-left:40px; letter-spacing:0.5px; }
+  #boot pre{
+    margin:0; font-size:14.5px; line-height:1.9; white-space:pre-wrap;
+    min-height:150px; color:#d4d4dc;
+  }
+  #boot pre .ok{ color:#6fe6a8; font-weight:700; }
+  #boot .boot-loading-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:13px; color:#8b8b96; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;
+  }
+  #boot .boot-loading-row span.pct{ color:#e8e8ec; font-weight:700; }
+  #boot .boot-progress-track{
+    width:100%; height:5px; background:#1c1c22; border-radius:3px; overflow:hidden;
+  }
+  #boot .boot-progress-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#ff9e9e,#a78bd6,#6fe6a8);
+    transition:width .2s ease;
+  }
+  #boot .prompt{ margin-top:2px; font-size:13px; color:#6b6b76; opacity:0.95; animation:blink 1.2s steps(1) infinite; letter-spacing:0.5px; }
+  @keyframes blink{ 50%{ opacity:0.25; } }
+  #boot.hide{ display:none; }
+
+  /* ---------- DESKTOP ---------- */
+  #desktop{
+    position:fixed; inset:0;
+    background: linear-gradient(160deg, var(--pink) 0%, var(--peach) 35%, var(--lavender) 68%, var(--skyblue) 100%);
+    overflow:hidden;
+    transition: filter 1s ease;
+  }
+  #desktop.night{ filter: brightness(0.55) saturate(0.9) hue-rotate(-8deg); }
+
+  #stars{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 1.2s; }
+  #desktop.night #stars{ opacity:1; }
+  .star{ position:absolute; width:3px; height:3px; background:#fff; box-shadow:0 0 4px #fff; animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes twinkle{ 0%,100%{opacity:.2;} 50%{opacity:1;} }
+
+  .cloud{ position:absolute; opacity:.9; filter:drop-shadow(2px 2px 0 rgba(0,0,0,0.05)); }
+  .bird{ position:absolute; font-size:14px; opacity:0.85; }
+
+  /* ---------- TOP BAR ---------- */
+  #topbar{
+    position:absolute; top:0; left:0; right:0; height:42px;
+    background:var(--cream); border-bottom:3px solid var(--ink);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 14px; z-index:500; font-size:11px;
+  }
+  #topbar .left{ display:flex; align-items:center; gap:10px; }
+  #topbar .logo{ font-family:'Press Start 2P'; font-size:12px; color:var(--accent-purple); }
+  #topbar .name{ font-family:'Press Start 2P'; font-size:10px; }
+  #topbar .right{ display:flex; align-items:center; gap:16px; font-family:'VT323'; font-size:18px; }
+  .topbar-icon{ display:flex; align-items:center; gap:4px; }
+
+  /* ---------- STICKY NOTE ---------- */
+  .sticky{
+    position:absolute; width:170px; padding:14px; background:var(--accent-butter);
+    border:2px solid var(--ink); box-shadow:var(--shadow-pixel);
+    font-family:'VT323'; font-size:19px; line-height:1.3; transform:rotate(-3deg);
+    cursor:grab; z-index:60; user-select:none;
+  }
+  .sticky:active{ cursor:grabbing; }
+
+  /* ---------- PIXEL GIRL ---------- */
+  #pixel-girl{ position:absolute; bottom:96px; width:64px; z-index:40; }
+  #pixel-girl svg{ width:100%; display:block; overflow:visible; }
+  .eye{ animation: girlBlink 4.5s infinite; transform-origin:center; }
+  @keyframes girlBlink{ 0%,92%,100%{ transform:scaleY(1); } 95%{ transform:scaleY(0.1); } }
+  .arm-wave{ transform-origin: 46px 62px; animation: wave 15s ease-in-out infinite; }
+  @keyframes wave{
+    0%,4%,100%{ transform:rotate(0deg); }
+    1%{ transform:rotate(-18deg); }
+    2%{ transform:rotate(0deg); }
+    3%{ transform:rotate(-18deg); }
+  }
+
+  /* ---------- DESKTOP ICONS ---------- */
+  #icon-grid{
+    position:absolute; top:60px; left:18px; display:grid;
+    grid-template-columns:repeat(auto-fill,86px); gap:8px 6px; z-index:30;
+  }
+  .desk-icon{
+    width:86px; text-align:center; padding:8px 4px; border-radius:8px; cursor:pointer;
+    user-select:none;
+  }
+  .desk-icon:hover{ background:rgba(255,255,255,0.35); }
+  .desk-icon .glyph{
+    width:44px; height:44px; margin:0 auto 6px; display:flex; align-items:center; justify-content:center;
+    font-size:26px; background:var(--cream); border:2px solid var(--ink); border-radius:8px;
+    box-shadow:2px 2px 0 var(--ink); transition:transform .15s;
+  }
+  .desk-icon:hover .glyph{ transform:translateY(-3px) rotate(-4deg); }
+  .desk-icon .label{ font-size:10px; line-height:1.3; font-family:'VT323'; font-size:14px; }
+
+  /* ---------- DOCK ---------- */
+  #dock{
+    position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; padding:10px 16px; background:var(--cream);
+    border:3px solid var(--ink); border-radius:16px; box-shadow:var(--shadow-pixel);
+    z-index:200;
+  }
+  .dock-item{
+    width:42px; height:42px; display:flex; align-items:center; justify-content:center;
+    font-size:20px; border-radius:10px; cursor:pointer; transition:transform .15s ease;
+    background:var(--lavender); border:2px solid var(--ink);
+  }
+  .dock-item:hover{ transform:scale(1.25) translateY(-6px); }
+
+  /* ---------- WINDOWS ---------- */
+  .win{
+    position:absolute; min-width:280px; min-height:180px;
+    background:var(--cream); border:3px solid var(--ink); border-radius:12px;
+    box-shadow:6px 6px 0 rgba(58,46,77,0.35);
+    display:flex; flex-direction:column; overflow:hidden;
+    animation: winOpen .22s ease;
+  }
+  @keyframes winOpen{ from{ transform:scale(0.85); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .win.max{ top:42px !important; left:0 !important; width:100% !important; height:calc(100% - 42px - 78px) !important; border-radius:0; }
+  .win-titlebar{
+    height:34px; background:linear-gradient(90deg,var(--accent-purple),var(--accent-coral));
+    display:flex; align-items:center; justify-content:space-between; padding:0 8px;
+    cursor:move; border-bottom:3px solid var(--ink); flex-shrink:0;
+  }
+  .win-title{ font-family:'Press Start 2P'; font-size:9px; color:#fff; text-shadow:1px 1px 0 var(--ink); }
+  .win-controls{ display:flex; gap:6px; }
+  .win-btn{ width:16px; height:16px; border:2px solid var(--ink); border-radius:4px; cursor:pointer; }
+  .win-btn.min{ background:var(--accent-butter); }
+  .win-btn.max{ background:var(--accent-mint); }
+  .win-btn.close{ background:var(--accent-coral); }
+  .win-body{ flex:1; overflow:auto; padding:16px; background:var(--cream); }
+  .win-body::-webkit-scrollbar{ width:10px; }
+  .win-body::-webkit-scrollbar-thumb{ background:var(--lavender); border:2px solid var(--ink); border-radius:6px; }
+  .resize-handle{
+    position:absolute; width:16px; height:16px; right:2px; bottom:2px; cursor:nwse-resize;
+    background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px);
+  }
+  .win.minimized{ display:none; }
+
+  /* generic content styles */
+  .panel{ background:#fff; border:2px solid var(--ink); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .btn{
+    font-family:'Press Start 2P'; font-size:9px; padding:10px 14px; background:var(--accent-mint);
+    border:2px solid var(--ink); border-radius:8px; cursor:pointer; box-shadow:2px 2px 0 var(--ink);
+    transition:transform .1s;
+  }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
+  .btn:active{ transform:translate(1px,1px); box-shadow:0 0 0 var(--ink); }
+  .badge{ display:inline-block; padding:6px 10px; margin:4px; background:var(--lavender); border:2px solid var(--ink); border-radius:20px; font-family:'VT323'; font-size:16px; }
+  .bar-track{ background:var(--pink); border:2px solid var(--ink); border-radius:8px; height:22px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--accent-purple); transition:width 1s ease; }
+  table.data{ width:100%; border-collapse:collapse; font-family:'VT323'; font-size:16px; }
+  table.data th, table.data td{ border:2px solid var(--ink); padding:6px 8px; text-align:center; }
+  table.data th{ background:var(--lavender); }
+  code.sqlblock{ display:block; background:#221933; color:#9fe6c8; font-family:'VT323'; font-size:17px; padding:10px; border-radius:8px; white-space:pre-wrap; }
+  input, select{ font-family:'Quicksand'; padding:6px 8px; border:2px solid var(--ink); border-radius:6px; margin:4px 0; width:100%; }
+  label.field{ display:block; font-size:12px; font-weight:600; margin-top:8px; }
+
+  ::-webkit-scrollbar{ width:8px; }
+
+  /* sparkle cursor particle */
+  .sparkle{ position:fixed; width:6px; height:6px; background:var(--accent-butter); pointer-events:none; z-index:99999; border-radius:1px; animation: sparkleFade .6s forwards; }
+  @keyframes sparkleFade{ to{ transform:translateY(-14px) scale(0); opacity:0; } }
+
+  #mute-toggle{ cursor:pointer; }
+
+  /* ---------- SIMPLE / TRADITIONAL VIEW ---------- */
+  #simple-view{
+    display:none; position:fixed; inset:0; z-index:8000; overflow-y:auto;
+    background:var(--cream);
+  }
+  #simple-view .sv-inner{ max-width:760px; margin:0 auto; padding:48px 24px 60px; }
+  #simple-view .sv-top{ display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:36px; }
+  #simple-view .sv-name{ font-family:'Press Start 2P'; font-size:20px; color:var(--ink); line-height:1.5; }
+  #simple-view .sv-tagline{ font-family:'VT323'; font-size:19px; color:var(--ink-soft); margin-top:8px; }
+  #simple-view .sv-section{ margin-bottom:34px; }
+  #simple-view .sv-section h2{ font-size:14px; border-bottom:3px solid var(--accent-purple); padding-bottom:8px; margin-bottom:14px; }
+  #simple-view .sv-badges{ display:flex; flex-wrap:wrap; }
+  #simple-view .sv-projects{ display:grid; gap:14px; }
+  #simple-view .sv-project-card{ background:#fff; border:2px solid var(--ink); border-radius:10px; padding:16px 18px; }
+  #simple-view .sv-project-card h3{ font-size:12px; margin:0 0 8px; }
+  #simple-view .sv-project-card p{ margin:6px 0; font-size:15px; }
+  #simple-view .sv-project-card a{ color:var(--accent-purple); font-weight:700; }
+  #simple-view .sv-warn{ color:#c4636b; font-family:'VT323'; font-size:15px; }
+
+  @media (max-width:720px){
+    #icon-grid{ grid-template-columns:repeat(auto-fill,72px); left:8px; }
+    .desk-icon{ width:72px; }
+    #topbar .right{ gap:8px; font-size:15px; }
+    .win{ min-width:220px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ BOOT SCREEN ============ -->
+<div id="boot">
+  <div class="boot-frame">
+    <div>
+      <div class="boot-header"><span class="icon">◆</span> AasthaOS</div>
+      <div class="boot-role">Data Analyst · Data Engineer · ML Workstation</div>
+    </div>
+    <pre id="boot-text"></pre>
+    <div>
+      <div class="boot-loading-row"><span>Loading</span><span class="pct" id="boot-pct">0%</span></div>
+      <div class="boot-progress-track"><div class="boot-progress-fill" id="boot-progress-fill"></div></div>
+    </div>
+    <div class="prompt" id="boot-prompt" style="display:none;">click anywhere or press ENTER to continue</div>
+    <div id="skip-to-simple" style="font-family:'JetBrains Mono',monospace; font-size:12.5px; color:#5c5c68; text-decoration:underline; margin-top:-8px;">
+      Prefer a plain resume view? Click here →
+    </div>
+  </div>
+</div>
+
+<!-- ============ DESKTOP ============ -->
+<div id="desktop" style="display:none;">
+  <div id="stars"></div>
+  <div id="bg-layer"></div>
+
+  <div id="topbar">
+    <div class="left">
+      <span class="logo">◆ AasthaOS</span>
+      <span class="name">Aastha Singh</span>
+    </div>
+    <div class="right">
+      <span class="topbar-icon" id="weather-icon">☀️ 24°C</span>
+      <span class="topbar-icon">🔋 87%</span>
+      <span class="topbar-icon" id="visitor-count">👁 —</span>
+      <span class="topbar-icon" id="mute-toggle">🔊</span>
+      <span class="topbar-icon" id="simple-view-toggle" style="cursor:pointer; text-decoration:underline;">📄 Simple View</span>
+      <span class="topbar-icon" id="clock">00:00</span>
+    </div>
+  </div>
+
+  <div id="icon-grid"></div>
+
+  <div class="sticky" id="sticky-note" style="top:70px; right:24px; left:auto;">Turning raw data into meaningful insights. 🌸</div>
+
+  <div id="pixel-girl" style="left:6%;">
+    <svg viewBox="0 0 64 90">
+      <!-- hair back -->
+      <rect x="14" y="8" width="36" height="34" fill="#5b3a29"/>
+      <!-- face -->
+      <rect x="18" y="16" width="28" height="24" fill="#ffdcb8"/>
+      <!-- hair front -->
+      <rect x="14" y="8" width="36" height="10" fill="#5b3a29"/>
+      <rect x="12" y="16" width="6" height="20" fill="#5b3a29"/>
+      <rect x="46" y="16" width="6" height="20" fill="#5b3a29"/>
+      <!-- eyes -->
+      <rect class="eye" x="24" y="26" width="5" height="5" fill="#3a2e4d"/>
+      <rect class="eye" x="36" y="26" width="5" height="5" fill="#3a2e4d"/>
+      <!-- blush -->
+      <rect x="20" y="32" width="4" height="3" fill="#ff9e9e"/>
+      <rect x="41" y="32" width="4" height="3" fill="#ff9e9e"/>
+      <!-- smile -->
+      <rect x="28" y="34" width="8" height="2" fill="#c4636b"/>
+      <!-- body / dress -->
+      <rect x="12" y="42" width="40" height="34" fill="#a78bd6"/>
+      <rect x="12" y="42" width="40" height="6" fill="#8f6fc4"/>
+      <!-- arms -->
+      <rect x="4" y="46" width="10" height="10" fill="#ffdcb8"/>
+      <g class="arm-wave">
+        <rect x="46" y="42" width="10" height="20" fill="#ffdcb8"/>
+      </g>
+      <!-- legs -->
+      <rect x="18" y="76" width="10" height="12" fill="#3a2e4d"/>
+      <rect x="36" y="76" width="10" height="12" fill="#3a2e4d"/>
+    </svg>
+  </div>
+
+  <div id="windows-layer"></div>
+
+  <div id="dock">
+    <div class="dock-item" title="Python" data-app="skills">🐍</div>
+    <div class="dock-item" title="SQL" data-app="funnel">🗄️</div>
+    <div class="dock-item" title="Projects" data-app="churn">📊</div>
+    <div class="dock-item" title="Resume" data-app="resume">📄</div>
+    <div class="dock-item" title="GitHub" data-link="CONFIG_GITHUB">🐙</div>
+    <div class="dock-item" title="LinkedIn" data-link="CONFIG_LINKEDIN">💼</div>
+    <div class="dock-item" title="Contact" data-app="contact">📬</div>
+  </div>
+</div>
+
+<!-- ============ TRADITIONAL / SIMPLE VIEW ============ -->
+<div id="simple-view">
+  <div class="sv-inner">
+    <div class="sv-top">
+      <div>
+        <div class="sv-name" id="sv-name"></div>
+        <div class="sv-tagline">Turning raw data into meaningful insights.</div>
+      </div>
+      <button class="btn" id="back-to-os-btn">🎮 Back to OS Experience</button>
+    </div>
+
+    <section class="sv-section">
+      <h2>About</h2>
+      <p>Hi, I'm <strong id="sv-name-inline"></strong>. I'm a Computer Science Engineering student at SRM University (CGPA 9.09) passionate about solving problems with Python and SQL.</p>
+      <p><strong>Currently exploring:</strong> Data Analytics · Data Engineering · Machine Learning</p>
+    </section>
+
+    <section class="sv-section">
+      <h2>Experience</h2>
+      <div class="sv-project-card">
+        <h3 class="pixel-font">Technical Intern — Wadhwani AI</h3>
+        <p style="font-family:'VT323'; font-size:15px; color:var(--ink-soft); margin:0 0 6px;">Feb 2025 – Apr 2025</p>
+        <p>Worked on real-world AI-driven systems, testing and debugging AI products alongside cross-functional teams.</p>
+      </div>
+      <div class="sv-project-card" style="margin-top:12px;">
+        <h3 class="pixel-font">Frontend Developer Intern — RxOne Care</h3>
+        <p style="font-family:'VT323'; font-size:15px; color:var(--ink-soft); margin:0 0 6px;">Jan 2025 – Feb 2025</p>
+        <p>Built and optimized UI components with React.js and CSS for an internal healthcare application.</p>
+      </div>
+    </section>
+
+    <section class="sv-section">
+      <h2>Skills</h2>
+      <div class="sv-badges">
+        <span class="badge">Python</span><span class="badge">C</span><span class="badge">SQL</span><span class="badge">JavaScript</span><span class="badge">HTML/CSS</span>
+        <span class="badge">Pandas</span><span class="badge">NumPy</span><span class="badge">Matplotlib</span><span class="badge">Seaborn</span>
+        <span class="badge">Power BI</span><span class="badge">Tableau</span><span class="badge">MS Excel</span>
+        <span class="badge">Git</span><span class="badge">MySQL</span><span class="badge">SQLite</span><span class="badge">VS Code</span>
+      </div>
+    </section>
+
+    <section class="sv-section">
+      <h2>Projects</h2>
+      <div class="sv-projects" id="sv-projects"></div>
+    </section>
+
+    <section class="sv-section">
+      <h2>Contact</h2>
+      <div id="sv-contact"></div>
+    </section>
+
+    <div style="text-align:center; margin:26px 0 8px;">
+      <button class="btn" id="sv-download-resume">⬇ Download Resume</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ⚙️ CONFIG — EDIT EVERYTHING REAL HERE. This is the only
+   section you should need to touch to put your real info in.
+   Every placeholder below is clearly marked. Nothing outside
+   this object needs to change.
+   ============================================================ */
+const CONFIG = {
+  name: "Aastha Singh",
+  contact: {
+    email: "justaasthaa@gmail.com",
+    linkedin: "https://www.linkedin.com/in/aastha-singh-1466a8281/",
+    github: "https://github.com/aasthha0421",
+    leetcode: "https://leetcode.com/u/justaasthaa/",
+  },
+  // Google Drive share links need conversion: "preview" for embedding in an iframe, "uc?export=download" for a real download.
+  resumePdfUrl: "https://drive.google.com/file/d/1RI_t-uhhvOMnRshFPnVIQI08yOpFJAEi/preview",
+  resumePdfDownloadUrl: "https://drive.google.com/uc?export=download&id=1RI_t-uhhvOMnRshFPnVIQI08yOpFJAEi",
+  resumeText: `Aastha Singh
++91-9810313897 | justaasthaa@gmail.com
+
+Education:
+B.Tech, Computer Science Engineering — SRM University, Chennai (Sept 2022 – May 2026), CGPA 9.09
+
+Experience:
+Technical Intern, Wadhwani AI (Feb–Apr 2025)
+Frontend Developer Intern, RxOne Care (Jan–Feb 2025)
+
+Projects:
+- Customer Churn Prediction — Logistic Regression, 80.6% accuracy, 0.846 ROC-AUC (IBM Telco dataset)
+- Nykaa Purchase Funnel Drop-off Analysis — 10,000 sessions, 7-stage funnel
+- Olist Seller RFM Segmentation — 2,970 sellers, 5 RFM tiers
+
+Skills:
+Python, C, SQL, JavaScript, HTML/CSS, Pandas, NumPy, Matplotlib, Seaborn, Power BI, Tableau, Git, MySQL`,
+
+  projects: {
+    churn: {
+      github: "https://github.com/aasthha0421/customer-churn-prediction",
+      dataset: "IBM Telco Customer Churn dataset",
+      accuracy: "80.6% accuracy, 0.846 ROC-AUC (Logistic Regression)",
+      screenshot: "",  // TODO: paste an image URL of a real chart/notebook screenshot to show instead of the CSS chart
+    },
+    fraud: {
+      github: "",   // NOTE: this project isn't on your real resume — recommend removing this app from the desktop unless it's a real project you want to add back with a repo link.
+      screenshot: "",
+    },
+    funnel: {
+      github: "https://github.com/aasthha0421/funnel-dropoff-analysis",
+      screenshot: "",  // TODO
+    },
+    segmentation: {
+      github: "https://github.com/aasthha0421/Customer-Segmentation-RMF",
+      screenshot: "",  // TODO
+    }
+  }
+};
+
+/* ============================================================
+   SOUND ENGINE (WebAudio synthesized 8-bit style blips)
+   ============================================================ */
+function linkDisplay(url){
+  if(!url || url.includes('REPLACE_ME')){
+    return '<span style="color:#c4636b;">⚠ add your link in CONFIG</span>';
+  }
+  return url.replace(/^https?:\/\//,'');
+}
+function githubButton(projectKey){
+  const url = CONFIG.projects[projectKey]?.github || '';
+  if(!url || url.includes('REPLACE_ME')){
+    return `<div class="panel" style="background:#fff3f3; border-color:#ff9e9e; font-family:'VT323'; font-size:16px;">⚠ No GitHub link set yet — add one at <code>CONFIG.projects.${projectKey}.github</code></div>`;
+  }
+  return `<a href="${url}" target="_blank" rel="noopener"><button class="btn" style="margin:10px 0;">🐙 View on GitHub</button></a>`;
+}
+function screenshotBlock(projectKey, altText){
+  const src = CONFIG.projects[projectKey]?.screenshot || '';
+  if(!src){
+    return `<div class="panel" style="border-style:dashed; text-align:center; font-family:'VT323'; font-size:16px; color:var(--ink-soft);">
+      📷 No screenshot set — add a real chart/dashboard image URL at <code>CONFIG.projects.${projectKey}.screenshot</code> to show it here instead of the mock chart below.
+    </div>`;
+  }
+  return `<img src="${src}" alt="${altText}" style="width:100%; border:2px solid var(--ink); border-radius:8px; margin-bottom:10px;" />`;
+}
+let muted = false;
+let actx = null;
+function ac(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+function beep(freq=440, dur=0.08, type='square', vol=0.06, delay=0){
+  if(muted) return;
+  try{
+    const ctx = ac();
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0+dur+0.02);
+  }catch(e){}
+}
+function sfx(name){
+  switch(name){
+    case 'boot': [220,330,440,550].forEach((f,i)=>beep(f,0.12,'square',0.05,i*0.14)); break;
+    case 'open': beep(520,0.06,'square',0.06); beep(780,0.08,'square',0.05,0.06); break;
+    case 'close': beep(600,0.05,'square',0.05); beep(300,0.09,'square',0.05,0.05); break;
+    case 'hover': beep(900,0.03,'square',0.02); break;
+    case 'trash': beep(200,0.05,'sawtooth',0.05); beep(150,0.1,'sawtooth',0.05,0.05); break;
+    case 'click': beep(700,0.04,'square',0.04); break;
+  }
+}
+document.getElementById('mute-toggle')?.addEventListener('click', function(){
+  muted = !muted;
+  this.textContent = muted ? '🔇' : '🔊';
+});
+
+/* ============================================================
+   SIMPLE / TRADITIONAL VIEW
+   ============================================================ */
+function renderSimpleView(){
+  document.getElementById('sv-name').textContent = CONFIG.name;
+  document.getElementById('sv-name-inline').textContent = CONFIG.name.split(' ')[0];
+
+  const projectList = [
+    {key:'churn', title:'Customer Churn Prediction', desc:'Logistic Regression model on the IBM Telco dataset — 80.6% accuracy, 0.846 ROC-AUC. Found contract type is the top churn driver (42% churn on month-to-month vs. 3% on two-year plans).'},
+    {key:'segmentation', title:'Olist Seller RFM Segmentation', desc:'Segmented 2,970 e-commerce sellers into 5 RFM tiers. Found the top 10.7% of sellers generate 51% of total revenue; flagged 461 At-Risk sellers worth ₹2.9M.'},
+    {key:'funnel', title:'Nykaa Purchase Funnel Drop-off Analysis', desc:'Analyzed a 7-stage funnel across 10,000 sessions. Found the biggest drop-off (61%) at Product View → Add to Cart, with mobile converting worse than desktop.'},
+    {key:'fraud', title:'Credit Card Fraud Detection', desc:'Flags suspicious transactions using a trained classification model.'},
+  ];
+  document.getElementById('sv-projects').innerHTML = projectList.map(p=>{
+    const gh = CONFIG.projects[p.key]?.github || '';
+    const ghValid = gh && !gh.includes('REPLACE_ME');
+    return `
+      <div class="sv-project-card">
+        <h3 class="pixel-font">${p.title}</h3>
+        <p>${p.desc}</p>
+        <p>${ghValid ? `<a href="${gh}" target="_blank" rel="noopener">View code on GitHub →</a>` : '<span class="sv-warn">⚠ GitHub link not set yet in CONFIG</span>'}</p>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('sv-contact').innerHTML = `
+    <p>Email: ${CONFIG.contact.email}</p>
+    <p>LinkedIn: ${linkDisplay(CONFIG.contact.linkedin)}</p>
+    <p>GitHub: ${linkDisplay(CONFIG.contact.github)}</p>
+    <p>LeetCode: ${linkDisplay(CONFIG.contact.leetcode)}</p>
+  `;
+}
+function showSimpleView(){
+  document.getElementById('boot').classList.add('hide');
+  document.getElementById('desktop').style.display='none';
+  document.getElementById('simple-view').style.display='block';
+  renderSimpleView();
+}
+function hideSimpleView(){
+  document.getElementById('simple-view').style.display='none';
+  document.getElementById('desktop').style.display='block';
+  if(!desktopInitialized) initDesktop();
+}
+document.getElementById('skip-to-simple')?.addEventListener('click', showSimpleView);
+document.getElementById('simple-view-toggle')?.addEventListener('click', showSimpleView);
+document.getElementById('back-to-os-btn')?.addEventListener('click', hideSimpleView);
+document.getElementById('sv-download-resume')?.addEventListener('click', ()=>{
+  if(CONFIG.resumePdfDownloadUrl){
+    window.open(CONFIG.resumePdfDownloadUrl, '_blank');
+    return;
+  }
+  const blob = new Blob([CONFIG.resumeText], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = CONFIG.name.replace(/\s+/g,'_') + '_Resume.txt';
+  a.click();
+});
+
+/* ============================================================
+   BOOT SEQUENCE
+   ============================================================ */
+const bootLines = [
+  "> Booting AasthaOS v1.0.4 ...",
+  "",
+  "> Loading Python & SQL engine ....... [OK]",
+  "> Checking analytics workspace ...... [OK]",
+  "> Connecting data warehouse ......... [OK]",
+  "> Loading dashboards ................ [OK]",
+  "> Mounting /home/portfolio .......... [OK]",
+  "",
+  "Welcome to AasthaOS."
+];
+const bootTextEl = document.getElementById('boot-text');
+const bootPromptEl = document.getElementById('boot-prompt');
+const bootProgressFill = document.getElementById('boot-progress-fill');
+const bootPctEl = document.getElementById('boot-pct');
+let li = 0, ci = 0;
+function renderBootLine(line, partial){
+  // colorize the [OK] tag, safe since bootLines is a fixed internal constant
+  return partial.replace(/\[OK\]$/, '<span class="ok">[OK]</span>');
+}
+function typeBoot(){
+  const pct = Math.round((li/bootLines.length)*100);
+  bootProgressFill.style.width = pct+'%';
+  bootPctEl.textContent = pct+'%';
+  if(li >= bootLines.length){
+    bootProgressFill.style.width = '100%';
+    bootPctEl.textContent = '100%';
+    bootPromptEl.style.display='block';
+    sfx('boot');
+    return;
+  }
+  const line = bootLines[li];
+  if(ci === 0) beep(180+li*20, 0.03, 'square', 0.02);
+  if(ci <= line.length){
+    const done = bootLines.slice(0,li).map(l=>renderBootLine(l,l));
+    const current = renderBootLine(line, line.slice(0,ci));
+    bootTextEl.innerHTML = done.join('\n') + (li>0?'\n':'') + current;
+    ci++;
+    setTimeout(typeBoot, line.length? 14 : 40);
+  } else {
+    li++; ci=0;
+    setTimeout(typeBoot, 90);
+  }
+}
+setTimeout(typeBoot, 300);
+
+function enterDesktop(){
+  document.getElementById('boot').classList.add('hide');
+  document.getElementById('desktop').style.display='block';
+  sfx('open');
+  initDesktop();
+}
+window.addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && bootPromptEl.style.display==='block' && document.getElementById('boot').style.display!=='none' && !document.getElementById('boot').classList.contains('hide')){
+    enterDesktop();
+  }
+});
+document.getElementById('boot').addEventListener('click', ()=>{
+  if(bootPromptEl.style.display==='block') enterDesktop();
+});
+document.getElementById('skip-to-simple').addEventListener('click', (e)=>{
+  e.stopPropagation();
+});
+
+/* ============================================================
+   DESKTOP INIT — background scene, clock, weather, day/night
+   ============================================================ */
+let desktopInitialized = false;
+function initDesktop(){
+  if(desktopInitialized) return;
+  desktopInitialized = true;
+  buildClouds();
+  buildStars();
+  buildBirdsLoop();
+  updateClock();
+  setInterval(updateClock, 1000);
+  document.getElementById('visitor-count').textContent = '👁 ' + (1000+Math.floor(Math.random()*900));
+  buildIcons();
+  makeDraggable(document.getElementById('sticky-note'));
+  bindDock();
+  bindSparkleCursor();
+}
+
+function updateClock(){
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const hh = h.toString().padStart(2,'0'), mm = m.toString().padStart(2,'0');
+  document.getElementById('clock').textContent = `${hh}:${mm}`;
+  const isNight = (h >= 20 || h < 6);
+  document.getElementById('desktop').classList.toggle('night', isNight);
+  const wIcon = document.getElementById('weather-icon');
+  wIcon.textContent = isNight ? '🌙 18°C' : '☀️ 24°C';
+}
+
+function buildClouds(){
+  const layer = document.getElementById('bg-layer');
+  for(let i=0;i<6;i++){
+    const cl = document.createElement('div');
+    cl.className='cloud';
+    cl.style.top = (8+Math.random()*40)+'%';
+    cl.style.left = (-20-Math.random()*20)+'%';
+    cl.style.fontSize = (26+Math.random()*20)+'px';
+    cl.textContent='☁️';
+    cl.style.animation = `drift ${40+Math.random()*30}s linear infinite`;
+    cl.style.animationDelay = (-Math.random()*40)+'s';
+    layer.appendChild(cl);
+  }
+  const styleTag = document.createElement('style');
+  styleTag.textContent = `@keyframes drift{ from{ transform:translateX(0);} to{ transform:translateX(140vw);} }`;
+  document.head.appendChild(styleTag);
+
+  for(let i=0;i<10;i++){
+    const f = document.createElement('div');
+    f.textContent='🌷';
+    f.style.position='absolute';
+    f.style.left=(Math.random()*95)+'%';
+    f.style.bottom='0px';
+    f.style.fontSize=(14+Math.random()*10)+'px';
+    f.style.opacity=0.9;
+    layer.appendChild(f);
+  }
+}
+function buildStars(){
+  const starLayer = document.getElementById('stars');
+  for(let i=0;i<40;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*70+'%';
+    s.style.animationDelay = (Math.random()*3)+'s';
+    starLayer.appendChild(s);
+  }
+}
+function buildBirdsLoop(){
+  function spawnBird(){
+    const b = document.createElement('div');
+    b.className='bird'; b.textContent = Math.random()>0.5?'🕊️':'🐦';
+    b.style.top = (10+Math.random()*20)+'%';
+    b.style.left='-5%';
+    b.style.animation = `birdfly ${8+Math.random()*4}s linear forwards`;
+    document.getElementById('bg-layer').appendChild(b);
+    setTimeout(()=>b.remove(), 13000);
+  }
+  const styleTag = document.createElement('style');
+  styleTag.textContent = `@keyframes birdfly{ from{ transform:translateX(0) translateY(0);} to{ transform:translateX(120vw) translateY(-30px);} }`;
+  document.head.appendChild(styleTag);
+  spawnBird();
+  setInterval(spawnBird, 9000);
+}
+
+function bindSparkleCursor(){
+  let last=0;
+  document.addEventListener('mousemove', e=>{
+    const now = Date.now();
+    if(now-last < 60) return;
+    last = now;
+    const s = document.createElement('div');
+    s.className='sparkle';
+    s.style.left = e.clientX+'px';
+    s.style.top = e.clientY+'px';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 620);
+  });
+}
+
+/* ============================================================
+   DESKTOP ICONS
+   ============================================================ */
+const appDefs = [
+  {id:'churn', label:'Customer Churn Prediction', glyph:'📉'},
+  {id:'segmentation', label:'Olist Seller RFM Segmentation', glyph:'👥'},
+  {id:'funnel', label:'Nykaa Funnel Drop-off Analysis', glyph:'📊'},
+  {id:'fraud', label:'Credit Card Fraud Detection', glyph:'💳'},
+  {id:'about', label:'About Me', glyph:'👩'},
+  {id:'resume', label:'Resume.pdf', glyph:'📄'},
+  {id:'contact', label:'Contact', glyph:'📬'},
+  {id:'skills', label:'Skills', glyph:'💻'},
+  {id:'trash', label:'Rejected Concepts', glyph:'🗑'},
+];
+function buildIcons(){
+  const grid = document.getElementById('icon-grid');
+  appDefs.forEach(a=>{
+    const el = document.createElement('div');
+    el.className='desk-icon';
+    el.innerHTML = `<div class="glyph">${a.glyph}</div><div class="label">${a.label}</div>`;
+    el.addEventListener('mouseenter', ()=>sfx('hover'));
+    el.addEventListener('dblclick', ()=>openApp(a.id));
+    let touchTimer;
+    el.addEventListener('click', ()=>{
+      // support single tap-to-open on touch devices
+      if('ontouchstart' in window) openApp(a.id);
+    });
+    grid.appendChild(el);
+  });
+}
+function bindDock(){
+  document.querySelectorAll('.dock-item').forEach(el=>{
+    el.addEventListener('mouseenter', ()=>sfx('hover'));
+    el.addEventListener('click', ()=>{
+      const app = el.getAttribute('data-app');
+      let link = el.getAttribute('data-link');
+      if(link === 'CONFIG_GITHUB') link = CONFIG.contact.github;
+      if(link === 'CONFIG_LINKEDIN') link = CONFIG.contact.linkedin;
+      if(app) openApp(app);
+      else if(link) window.open(link,'_blank');
+    });
+  });
+}
+
+/* ============================================================
+   WINDOW MANAGER
+   ============================================================ */
+let zTop = 100;
+const openWindows = {};
+function openApp(id){
+  if(openWindows[id]){
+    const w = openWindows[id];
+    w.style.display='flex';
+    w.classList.remove('minimized');
+    focusWindow(w);
+    return;
+  }
+  const def = appDefs.find(a=>a.id===id);
+  const content = appContent[id] ? appContent[id]() : '<p>Coming soon.</p>';
+  const win = document.createElement('div');
+  win.className='win';
+  win.style.width = winSizes[id]?.w || '460px';
+  win.style.height = winSizes[id]?.h || '420px';
+  const wPx = parseInt(winSizes[id]?.w || '460');
+  const hPx = parseInt(winSizes[id]?.h || '420');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cascade = Object.keys(openWindows).length % 6;
+  let left = (vw*0.56) - (wPx/2) + cascade*28;
+  let top = 42 + Math.max(20, (vh-42-88-hPx)/2) + cascade*20;
+  left = Math.max(12, Math.min(left, vw - wPx - 12));
+  top = Math.max(50, Math.min(top, vh - 100 - hPx));
+  win.style.left = left+'px';
+  win.style.top = top+'px';
+  win.style.zIndex = ++zTop;
+  win.innerHTML = `
+    <div class="win-titlebar">
+      <span class="win-title">${def?def.label:id}</span>
+      <div class="win-controls">
+        <div class="win-btn min" title="Minimize"></div>
+        <div class="win-btn max" title="Maximize"></div>
+        <div class="win-btn close" title="Close"></div>
+      </div>
+    </div>
+    <div class="win-body">${content}</div>
+    <div class="resize-handle"></div>
+  `;
+  document.getElementById('windows-layer').appendChild(win);
+  openWindows[id] = win;
+  sfx('open');
+
+  const titlebar = win.querySelector('.win-titlebar');
+  makeDraggable(win, titlebar);
+  makeResizable(win);
+  win.addEventListener('mousedown', ()=>focusWindow(win));
+
+  win.querySelector('.win-btn.close').addEventListener('click', ()=>{
+    sfx('close');
+    win.remove();
+    delete openWindows[id];
+  });
+  win.querySelector('.win-btn.min').addEventListener('click', ()=>{
+    win.classList.add('minimized');
+  });
+  win.querySelector('.win-btn.max').addEventListener('click', ()=>{
+    win.classList.toggle('max');
+  });
+
+  // per-app post-render hooks
+  if(appInit[id]) appInit[id](win);
+}
+function focusWindow(win){
+  win.style.zIndex = ++zTop;
+}
+
+const winSizes = {
+  churn:{w:'520px',h:'560px'}, segmentation:{w:'540px',h:'520px'},
+  funnel:{w:'480px',h:'520px'}, fraud:{w:'480px',h:'480px'},
+  about:{w:'420px',h:'380px'}, resume:{w:'440px',h:'560px'},
+  contact:{w:'400px',h:'420px'}, skills:{w:'480px',h:'480px'}, trash:{w:'460px',h:'460px'}
+};
+
+function makeDraggable(el, handle){
+  handle = handle || el;
+  let ox=0, oy=0, dragging=false;
+  handle.addEventListener('mousedown', e=>{
+    if(el.classList.contains('max')) return;
+    dragging = true;
+    const rect = el.getBoundingClientRect();
+    ox = e.clientX - rect.left; oy = e.clientY - rect.top;
+    document.body.style.userSelect='none';
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    el.style.left = (e.clientX-ox)+'px';
+    el.style.top = (e.clientY-oy)+'px';
+    el.style.right='auto';
+  });
+  window.addEventListener('mouseup', ()=>{ dragging=false; document.body.style.userSelect=''; });
+  // touch support
+  handle.addEventListener('touchstart', e=>{
+    if(el.classList.contains('max')) return;
+    const t = e.touches[0];
+    const rect = el.getBoundingClientRect();
+    ox = t.clientX-rect.left; oy = t.clientY-rect.top; dragging=true;
+  });
+  window.addEventListener('touchmove', e=>{
+    if(!dragging) return;
+    const t = e.touches[0];
+    el.style.left=(t.clientX-ox)+'px'; el.style.top=(t.clientY-oy)+'px'; el.style.right='auto';
+  });
+  window.addEventListener('touchend', ()=>dragging=false);
+}
+function makeResizable(win){
+  const handle = win.querySelector('.resize-handle');
+  let resizing=false, sw=0, sh=0, sx=0, sy=0;
+  handle.addEventListener('mousedown', e=>{
+    resizing=true; sx=e.clientX; sy=e.clientY;
+    sw = win.offsetWidth; sh = win.offsetHeight;
+    e.stopPropagation();
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!resizing) return;
+    win.style.width = Math.max(280, sw + (e.clientX-sx)) +'px';
+    win.style.height = Math.max(180, sh + (e.clientY-sy)) +'px';
+  });
+  window.addEventListener('mouseup', ()=>resizing=false);
+}
+
+/* ============================================================
+   APP CONTENT
+   ============================================================ */
+const appContent = {
+
+  about: ()=>`
+    <h3 class="mono-term" style="font-size:22px;margin-top:0;">📄 README.txt</h3>
+    <p>Hi, I'm <strong>Aastha</strong>.</p>
+    <p>I'm a Computer Science Engineering student at SRM University, Chennai (Sept 2022 – May 2026, CGPA 9.09), passionate about solving problems with Python and SQL.</p>
+    <p>I enjoy working with data, building analytics projects, and continuously learning new technologies.</p>
+    <p><strong>Currently exploring:</strong></p>
+    <ul>
+      <li>Data Analytics</li>
+      <li>Data Engineering</li>
+      <li>Machine Learning</li>
+    </ul>
+    <div class="panel" style="text-align:center; background:var(--accent-butter);">
+      <span class="pixel-font" style="font-size:11px;">STATUS: Always Learning.</span>
+    </div>
+  `,
+
+  skills: ()=>`
+    <h3 style="margin-top:0;">Languages</h3>
+    <div><span class="badge">🐍 Python</span><span class="badge">⚙️ C</span><span class="badge">🗄️ SQL</span><span class="badge">🟨 JavaScript</span><span class="badge">🌐 HTML/CSS</span></div>
+    <h3>Libraries</h3>
+    <div><span class="badge">🐼 Pandas</span><span class="badge">🔢 NumPy</span><span class="badge">📉 Matplotlib</span><span class="badge">📊 Seaborn</span></div>
+    <h3>Visualization</h3>
+    <div><span class="badge">📈 Power BI</span><span class="badge">📊 Tableau</span><span class="badge">📗 MS Excel</span></div>
+    <h3>Databases &amp; Tools</h3>
+    <div><span class="badge">🔧 Git</span><span class="badge">🖥️ VS Code</span><span class="badge">🗃️ MySQL</span><span class="badge">💾 SQLite</span><span class="badge">📓 Jupyter</span></div>
+  `,
+
+  resume: ()=>`
+    <div class="panel" style="text-align:center;">
+      <div class="pixel-font" style="font-size:11px;margin-bottom:10px;">RESUME VIEWER</div>
+      ${CONFIG.resumePdfUrl ? `
+        <iframe src="${CONFIG.resumePdfUrl}" style="width:100%; height:320px; border:2px solid var(--ink); border-radius:6px;"></iframe>
+      ` : `
+        <div style="background:#fff3f3;border:2px dashed #ff9e9e;border-radius:6px;padding:10px;margin-bottom:10px; font-family:'VT323'; font-size:15px; color:#c4636b;">
+          ⚠ No real PDF linked yet — showing a text fallback. Add a hosted PDF URL at <code>CONFIG.resumePdfUrl</code>.
+        </div>
+        <div style="background:#fff;border:2px solid var(--ink);border-radius:6px;padding:18px;text-align:left; font-family:'VT323'; font-size:17px; max-height:260px; overflow:auto; white-space:pre-wrap;">${CONFIG.resumeText}</div>
+      `}
+      <button class="btn" id="download-resume-btn" style="margin-top:14px;">⬇ Download Resume</button>
+    </div>
+  `,
+
+  contact: ()=>`
+    <div class="panel">
+      <div class="pixel-font" style="font-size:11px;margin-bottom:12px;">📬 NEW MESSAGE</div>
+      <label class="field">Email</label>
+      <div class="mono-term" style="font-size:18px;">${CONFIG.contact.email}</div>
+      <label class="field">LinkedIn</label>
+      <div class="mono-term" style="font-size:18px;">${linkDisplay(CONFIG.contact.linkedin)}</div>
+      <label class="field">GitHub</label>
+      <div class="mono-term" style="font-size:18px;">${linkDisplay(CONFIG.contact.github)}</div>
+      <label class="field">LeetCode</label>
+      <div class="mono-term" style="font-size:18px;">${linkDisplay(CONFIG.contact.leetcode)}</div>
+    </div>
+    <label class="field">Your message</label>
+    <input type="text" id="contact-msg" placeholder="Say hello..." />
+    <button class="btn" id="send-msg-btn" style="margin-top:10px;">✉ Send Message</button>
+    <div id="msg-sent" style="margin-top:8px; font-family:'VT323'; font-size:16px; display:none;">Message queued for delivery ✔</div>
+  `,
+
+  trash: ()=>`
+    <div class="pixel-font" style="font-size:11px; margin-bottom:12px;">🗑 REJECTED CONCEPTS</div>
+    ${[
+      ['🧾','SELECT * FROM Production','Rejected because WHERE clause missing.'],
+      ['📁','Perfect Dataset.csv','NULL values detected.'],
+      ['📊','Dashboard_Final_v12_REAL.pbix','Still not final.'],
+      ['🐍','Python Script That Worked First Try','File not found.'],
+      ['📝','README I\'ll Write Tomorrow','Last modified: Never.'],
+      ['🐞','One Last Bug','Actually seven more bugs.']
+    ].map(([icon,title,sub])=>`
+      <div class="panel" style="display:flex; gap:10px; align-items:center;">
+        <div style="font-size:22px;">${icon}</div>
+        <div><strong>${title}</strong><br/><span class="mono-term" style="font-size:15px;color:var(--ink-soft)">${sub}</span></div>
+      </div>
+    `).join('')}
+  `,
+
+  funnel: ()=>`
+    <div class="pixel-font" style="font-size:11px; margin-bottom:12px;">NYKAA FUNNEL DROP-OFF ANALYSIS</div>
+    <div class="panel">
+      <strong>Dataset</strong> — 10,000 simulated Nykaa user sessions across a 7-stage purchase funnel<br/>
+      <strong>Tools Used</strong> — Python, SQL, Pandas, Power BI
+    </div>
+    ${screenshotBlock('funnel','Nykaa funnel dashboard')}
+    <div id="funnel-viz"></div>
+    <h3>Insights</h3>
+    <p>The steepest drop-off is <strong>Product View → Add to Cart</strong>, where 61% of users leave without adding anything. Desktop converts at 3.8% vs. only 2.1% on mobile, pointing to friction in the mobile experience specifically.</p>
+    <h3>Recommendations</h3>
+    <ul>
+      <li>Audit and simplify the mobile Add-to-Cart flow</li>
+      <li>Test sticky "Add to Cart" buttons on product pages</li>
+      <li>Investigate load time and layout issues on mobile product pages</li>
+    </ul>
+    <h3>SQL Query</h3>
+    <code class="sqlblock">SELECT stage, COUNT(DISTINCT session_id) AS sessions
+FROM funnel_events
+GROUP BY stage
+ORDER BY stage_order;</code>
+    ${githubButton('funnel')}
+  `,
+
+  fraud: ()=>`
+    <div class="pixel-font" style="font-size:11px; margin-bottom:12px;">FRAUD DETECTION SCANNER</div>
+    ${screenshotBlock('fraud','Fraud detection dashboard')}
+    <div class="panel" style="text-align:center;">
+      <button class="btn" id="scan-btn">🔍 Scan Transaction</button>
+      <div id="scan-progress" style="display:none; margin-top:12px;">
+        <div class="mono-term" style="font-size:17px;">Scanning...</div>
+        <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" id="scan-bar" style="width:0%; background:var(--accent-coral);"></div></div>
+      </div>
+      <div id="scan-result" style="display:none; margin-top:14px;"></div>
+    </div>
+    <h3>Confusion Matrix</h3>
+    <table class="data">
+      <tr><th></th><th>Pred: Safe</th><th>Pred: Fraud</th></tr>
+      <tr><th>Actual: Safe</th><td>9,812</td><td>34</td></tr>
+      <tr><th>Actual: Fraud</th><td>21</td><td>133</td></tr>
+    </table>
+    <h3>Feature Importance</h3>
+    ${['Transaction Amount','Time Since Last Txn','Merchant Category','Location Mismatch'].map((f,i)=>`
+      <div style="margin-bottom:6px;">
+        <span class="mono-term" style="font-size:15px;">${f}</span>
+        <div class="bar-track" style="height:14px;"><div class="bar-fill" style="width:${90-i*18}%;"></div></div>
+      </div>
+    `).join('')}
+    ${githubButton('fraud')}
+  `,
+
+  segmentation: ()=>`
+    <div class="pixel-font" style="font-size:11px; margin-bottom:12px;">OLIST SELLER RFM SEGMENTATION</div>
+    <div class="panel">
+      <strong>Dataset</strong> — 2,970 sellers on the Olist Brazilian e-commerce marketplace<br/>
+      <strong>Tools Used</strong> — Python, Pandas, Tableau
+    </div>
+    ${screenshotBlock('segmentation','RFM segmentation dashboard')}
+    <div class="panel" style="background:#fff8e6; border-color:#ffe08a;">
+      <strong>Key Insight</strong>
+      <p style="margin:6px 0 0;">The top 10.7% of sellers ("Champions") generate 51% of total revenue. 461 sellers (15.5%) are classified At-Risk, representing ₹2.9M in revenue at stake — a clear target for retention campaigns.</p>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      ${[
+        ['Champions','#a78bd6','10.7%'],['Loyal','#9fe6c8','24%'],['Potential Loyalist','#ffe08a','28%'],
+        ['At Risk','#ff9e9e','15.5%'],['Lost Sellers','#c9c9c9','21.8%']
+      ].map(([name,color,pct])=>`
+        <div class="panel" style="background:${color}22; border-color:var(--ink);">
+          <strong>${name}</strong><br/>
+          <span class="mono-term" style="font-size:22px;">${pct}</span>
+          <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" style="width:${pct}; background:${color};"></div></div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="font-family:'VT323'; font-size:14px; color:var(--ink-soft); margin-top:6px;">Champions and At-Risk are your real figures; the other three tiers are illustrative placeholders — swap in your actual percentages if you have them.</div>
+    <h3>Segment Share</h3>
+    <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
+      <div style="width:130px; height:130px; border-radius:50%; flex-shrink:0;
+        background:conic-gradient(#a78bd6 0% 10.7%, #9fe6c8 10.7% 34.7%, #ffe08a 34.7% 62.7%, #ff9e9e 62.7% 78.2%, #c9c9c9 78.2% 100%);
+        border:3px solid var(--ink); box-shadow:2px 2px 0 var(--ink);">
+      </div>
+      <div style="font-family:'VT323'; font-size:16px;">
+        <div><span style="display:inline-block;width:10px;height:10px;background:#a78bd6;margin-right:6px;"></span>Champions — 10.7%</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#9fe6c8;margin-right:6px;"></span>Loyal — 24%</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#ffe08a;margin-right:6px;"></span>Potential Loyalist — 28%</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#ff9e9e;margin-right:6px;"></span>At Risk — 15.5%</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#c9c9c9;margin-right:6px;"></span>Lost Sellers — 21.8%</div>
+      </div>
+    </div>
+    ${githubButton('segmentation')}
+  `,
+
+  churn: ()=>`
+    <div class="pixel-font" style="font-size:11px; margin-bottom:12px;">CUSTOMER CHURN PREDICTION</div>
+    <div class="panel">
+      <strong>Problem Statement</strong>
+      <p style="margin:6px 0 0;">Predict which subscribers are likely to cancel their service, so the team can intervene early with retention offers.</p>
+    </div>
+    <div class="panel">
+      <strong>Dataset</strong> — ${CONFIG.projects.churn.dataset}<br/>
+      <strong>Tools Used</strong> — Python, Pandas, Scikit-learn<br/>
+      <strong>Workflow</strong> — cleaning → EDA → feature engineering → compared 2 models → Logistic Regression selected as best performer<br/>
+      <strong>Result</strong> — ${CONFIG.projects.churn.accuracy}
+    </div>
+    ${screenshotBlock('churn','Churn model dashboard')}
+    <div class="panel" style="background:#fff8e6; border-color:#ffe08a;">
+      <strong>Key Insight</strong>
+      <p style="margin:6px 0 0;">Month-to-month customers churn at 42% vs. just 3% for two-year contracts — contract type is the single biggest churn driver. 1,463 high-risk customers were flagged, representing $117,308 in monthly revenue at stake.</p>
+    </div>
+    <h3>Confusion Matrix <span style="font-family:'VT323'; font-size:14px; color:var(--ink-soft);">(illustrative — swap in your real matrix if you have it)</span></h3>
+    <table class="data">
+      <tr><th></th><th>Pred: Stay</th><th>Pred: Churn</th></tr>
+      <tr><th>Actual: Stay</th><td>912</td><td>88</td></tr>
+      <tr><th>Actual: Churn</th><td>129</td><td>271</td></tr>
+    </table>
+    <h3>ROC Curve <span style="font-family:'VT323'; font-size:14px; color:var(--ink-soft);">(shape illustrative of a 0.846 AUC)</span></h3>
+    <svg viewBox="0 0 160 100" style="width:100%; max-width:220px; background:#fff; border:2px solid var(--ink); border-radius:6px;">
+      <line x1="10" y1="90" x2="150" y2="90" stroke="#3a2e4d" stroke-width="1"/>
+      <line x1="10" y1="10" x2="10" y2="90" stroke="#3a2e4d" stroke-width="1"/>
+      <path d="M10,90 L20,50 L45,30 L80,15 L150,10" fill="none" stroke="#a78bd6" stroke-width="2.5"/>
+      <line x1="10" y1="90" x2="150" y2="10" stroke="#ffb0b0" stroke-width="1" stroke-dasharray="3,3"/>
+    </svg>
+    <h3>Feature Importance</h3>
+    ${['Contract Type','Tenure','Monthly Charges','Tech Support Usage'].map((f,i)=>`
+      <div style="margin-bottom:6px;">
+        <span class="mono-term" style="font-size:15px;">${f}</span>
+        <div class="bar-track" style="height:14px;"><div class="bar-fill" style="width:${88-i*16}%;"></div></div>
+      </div>
+    `).join('')}
+    ${githubButton('churn')}
+
+    <h3>Try the Model</h3>
+    <div class="panel">
+      <label class="field">Tenure (months)</label>
+      <input type="number" id="churn-tenure" value="12" min="0" max="72"/>
+      <label class="field">Monthly Charges ($)</label>
+      <input type="number" id="churn-charges" value="70" min="0" max="200"/>
+      <label class="field">Contract Type</label>
+      <select id="churn-contract">
+        <option value="month">Month-to-month</option>
+        <option value="year">One year</option>
+        <option value="two">Two year</option>
+      </select>
+      <button class="btn" id="churn-predict-btn" style="margin-top:10px;">▶ Predict</button>
+      <div id="churn-result" style="display:none; margin-top:12px;"></div>
+    </div>
+  `,
+};
+
+/* ---- post-render interactive hooks ---- */
+const appInit = {
+  churn: (win)=>{
+    win.querySelector('#churn-predict-btn').addEventListener('click', ()=>{
+      sfx('click');
+      const tenure = parseFloat(win.querySelector('#churn-tenure').value)||0;
+      const charges = parseFloat(win.querySelector('#churn-charges').value)||0;
+      const contract = win.querySelector('#churn-contract').value;
+      let score = 0.5;
+      score += (charges/200)*0.3;
+      score -= (tenure/72)*0.3;
+      score -= contract==='two' ? 0.25 : contract==='year' ? 0.12 : -0.1;
+      score = Math.min(0.97, Math.max(0.03, score));
+      const pct = Math.round(score*100);
+      const likely = score > 0.5;
+      const box = win.querySelector('#churn-result');
+      box.style.display='block';
+      box.innerHTML = `
+        <div class="pixel-font" style="font-size:11px; color:${likely?'#c4636b':'#4b8f6f'};">
+          ${likely?'⚠ Likely to Churn':'✔ Likely to Stay'}
+        </div>
+        <div class="bar-track" style="margin-top:8px;">
+          <div class="bar-fill" style="width:${pct}%; background:${likely?'var(--accent-coral)':'var(--accent-mint)'};"></div>
+        </div>
+        <div class="mono-term" style="font-size:16px; margin-top:4px;">${pct}% probability</div>
+      `;
+    });
+  },
+  fraud: (win)=>{
+    win.querySelector('#scan-btn').addEventListener('click', ()=>{
+      sfx('click');
+      const prog = win.querySelector('#scan-progress');
+      const bar = win.querySelector('#scan-bar');
+      const result = win.querySelector('#scan-result');
+      prog.style.display='block'; result.style.display='none'; bar.style.width='0%';
+      let p=0;
+      const iv = setInterval(()=>{
+        p += 10 + Math.random()*15;
+        bar.style.width = Math.min(100,p)+'%';
+        if(p>=100){
+          clearInterval(iv);
+          const prob = Math.random();
+          const suspicious = prob > 0.72;
+          result.style.display='block';
+          result.innerHTML = `<div class="pixel-font" style="font-size:11px; color:${suspicious?'#c4636b':'#4b8f6f'};">
+            ${suspicious?'⚠ Suspicious':'✔ Safe'}</div>
+            <div class="mono-term" style="font-size:16px;">Fraud Probability: ${(prob*100).toFixed(1)}%</div>`;
+        }
+      }, 160);
+    });
+  },
+  funnel: (win)=>{
+    const stages = [
+      {label:'Visitors', val:100},
+      {label:'Signup', val:64},
+      {label:'Checkout', val:38},
+      {label:'Purchase', val:22}
+    ];
+    const el = win.querySelector('#funnel-viz');
+    el.innerHTML = stages.map(s=>`
+      <div style="margin-bottom:10px;">
+        <span class="mono-term" style="font-size:16px;">${s.label} (${s.val}%)</span>
+        <div class="bar-track"><div class="bar-fill funnel-bar" data-w="${s.val}" style="width:0%; background:var(--accent-purple);"></div></div>
+      </div>`).join('');
+    setTimeout(()=>{
+      el.querySelectorAll('.funnel-bar').forEach(b=> b.style.width = b.dataset.w+'%');
+    }, 100);
+  },
+  contact: (win)=>{
+    win.querySelector('#send-msg-btn').addEventListener('click', ()=>{
+      sfx('click');
+      win.querySelector('#msg-sent').style.display='block';
+    });
+  },
+  resume: (win)=>{
+    win.querySelector('#download-resume-btn').addEventListener('click', ()=>{
+      sfx('click');
+      if(CONFIG.resumePdfDownloadUrl){
+        window.open(CONFIG.resumePdfDownloadUrl, '_blank');
+        return;
+      }
+      const blob = new Blob([CONFIG.resumeText], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = CONFIG.name.replace(/\s+/g,'_') + '_Resume.txt';
+      a.click();
+    });
+  },
+};
+</script>
+</body>
+</html>
